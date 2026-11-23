@@ -4,6 +4,79 @@ author: Caroline McDonough
 output: html_document
 ---
 
+## Adding up spending and athletes for each school 
+```{r}
+school_spending <- sports |>
+  left_join(big_ten, by = "unitid") |>
+  group_by(school, year) |>
+  summarize(
+    men_spending = sum(EXPENSE_MENALL, na.rm = TRUE),
+    women_spending = sum(EXPENSE_WOMENALL, na.rm = TRUE),
+    men_athletes = sum(SUM_PARTIC_MEN, na.rm = TRUE),
+    women_athletes = sum(SUM_PARTIC_WOMEN, na.rm = TRUE),
+    football_spending = sum(EXPENSE_MENALL[Sports == "Football"], na.rm = TRUE),
+    football_athletes = sum(SUM_PARTIC_MEN[Sports == "Football"], na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+- this school spending table has 90 rows, 18 schools across 5 years. 
+## calculating the gaps (with yourfeedbck)
+```{r}
+school_gaps <- school_spending |>
+  mutate(
+    men_per_athlete = men_spending / men_athletes,
+    women_per_athlete = women_spending / women_athletes,
+    men_per_athlete_no_football =
+      (men_spending - football_spending) / (men_athletes - football_athletes),
+    gap_with_football = men_per_athlete - women_per_athlete,
+    gap_without_football = men_per_athlete_no_football - women_per_athlete
+  )
+```
+
+## latest school stats 
+```{r}
+latest <- school_gaps |> filter(year == "2024-25")
+
+latest |>
+  summarize(
+    mean_gap = mean(gap_with_football),
+    median_gap = median(gap_with_football),
+    sd_gap = sd(gap_with_football),
+    mean_gap_no_fb = mean(gap_without_football),
+    median_gap_no_fb = median(gap_without_football),
+    sd_gap_no_fb = sd(gap_without_football) 
+  )
+```
+- In 2024-2025, big ten schools spent an average of about $146,000 more per athlete than per female athlete, but without football the average gap drops to about $42,000, so removing football shrinks the gap. 
+## What I think it says 
+- 
+## paired t-test 
+```{r}
+t.test(latest$men_per_athlete, latest$women_per_athlete, paired = TRUE)
+```
+- the paired t-test shows that big 10 schools spend more per male athlete than per female athlete in 2024-2025. 
+## with and without football (with your feedback code)
+```{r}
+school_comparison <- school_gaps |>
+  filter(is.finite(gap_with_football), is.finite(gap_without_football)) |>
+  group_by(school) |>
+  summarize(
+    years = n(),
+    gap_with_football = mean(gap_with_football),
+    gap_without_football = mean(gap_without_football),
+    .groups = "drop"
+  ) |>
+  mutate(reduction = gap_with_football - gap_without_football)
+
+t.test(school_comparison$gap_with_football,
+       school_comparison$gap_without_football,
+       paired = TRUE)
+```
+
+
+
+
+
 ##The tests I could run 
 
 **Main question:** Do Big 10 schools spend more per athlete on men's sports than women's sports? 
