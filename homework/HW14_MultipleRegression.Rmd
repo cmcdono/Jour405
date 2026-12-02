@@ -1,6 +1,6 @@
 ---
 title: "Multiple Regression Analysis: Maryland Voter Turnout"
-name: "YOUR NAME HERE"
+name: "Caroline McDonough"
 ---
 
 # Introduction
@@ -26,7 +26,7 @@ head(md_turnout)
 
 Before building our model, let's explore the data to understand the variables and their relationships. Examine the correlation matrix to see how the independent variables relate to each other and to the dependent variable (voter turnout). Which variables seem to be correlated? Are there any that are not correlated at all? Also look at the multiple scatterplots. Which variables seem to have a linear relationship with the dependent variable? Which do not?
 
-ANSWER HERE
+unemployment and percent white have the strongest relationships with turnout and form the clearest straight lines, counties with more unemployment vote less, and counties with a higher white population vote more. median age and income have weaker positive relationships. population and bachelor's degrees dont look super linear because their dots are spread out, and a very few large counties sit as far from the rest. 
 
 ```{r}
 # Summary statistics
@@ -87,7 +87,7 @@ The coefficients tell us the estimated effect of each independent variable on th
 
 Examine the output of the model, checking the coefficients, residuals, and overall model fit. How well does this multiple variable model predict turnout? Do any of the variables seem to be insignificant? Is this a useful model, based on what you've seen? Why?
 
-ANSWER HERE
+The model predicts turnout well. It explains about 80% of the differences between counties, and its predictions are usually off by about 2 percentage points. income, median age and percent white significant, but population, education and unemployment are not. It's a useful model, but with only 24 counties the results should be used carefully. 
 
 ```{r}
 # Build initial model with all predictors
@@ -101,19 +101,21 @@ summary(initial_model)
 
 Create three alternative models by adding or removing variables to see if we can improve the model's performance. Turnout will always be the dependent variable, but you should alter the independent variables by removing or adding some. Then compare the models using adjusted R-squared values. Are any of the models significantly better than the others?
 
-ANSWER HERE
+I tried three new versions of the model to see if any worked better than the original. Model 2, which used just income, age and percent white, explained about 80% of the differences in turnout, same at original. Its the best choice because it does the same job with not as many factors. Model 3 explained about 61%, and model 4 explained only about 54%, so dropping income, age or percent white made the model worse. none of the new models was significantly better than the original, but model 2 shows that population and education werent adding much. 
+
+
 
 ```{r}
 # Model 2
-model2 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model2 <- lm(turnout ~ income + median_age + pct_white, data = md_turnout)
 summary(model2)
 
 # Model 3
-model3 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model3 <- lm(turnout ~ pct_unemployed + pct_white, data = md_turnout)
 summary(model3)
 
 # Model 4
-model4 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model4 <- lm(turnout ~ income + pct_unemployed + pct_bachelors_higher, data = md_turnout)
 summary(model4)
 
 # Compare models
@@ -141,4 +143,6 @@ ggplot(model_comparison, aes(x = reorder(Model, Adjusted_R_squared), y = Adjuste
 
 Without using the words "multiple regression model", describe how you could use this analysis to cover an election or voter participation story.
 
-ANSWER HERE
+I could use this analysis to show readers which kinds of Maryland counties tend to vote more and which vote less. For example, I could write about how counties with lower incomes and younger populations have lower turnout, and interview local election officials and community members about what keeps people from voting there. I could also compare each county's actual turnout to what the analysis predicted. A county that votes much less expected, like Baltimore city, could be a starting point. 
+
+
