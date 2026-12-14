@@ -20,6 +20,8 @@ I plan to use *spending per athlete*, so schools with more teams don't look bigg
 
 5. *Averages (mean and median)* - find the average gap in spending between men's and women's spending per athlete.
 
+**AI Disclosure:** I used AI to help me match the tests we learned in class to my specific data, if the code you gave me needed alternations. I also used it to explain some of my teachers feedback code to I could understand how to implement it in my project. I also reviewed some code to make sure it matched what I had used in past assignments, such as the line chart and z-scores. I ran every chunk myself and made sure the numbers matched before writing about them. 
+
 ## Load the libraries
 
 ```{r}
