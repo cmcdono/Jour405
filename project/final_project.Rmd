@@ -1,105 +1,24 @@
 ---
 title: "Equity in Big Ten Athletics: Final Project"
-author: Caroline McDonough 
+author: Caroline McDonough
 output: html_document
 ---
 
-## Adding up spending and athletes for each school 
-```{r}
-school_spending <- sports |>
-  left_join(big_ten, by = "unitid") |>
-  group_by(school, year) |>
-  summarize(
-    men_spending = sum(EXPENSE_MENALL, na.rm = TRUE),
-    women_spending = sum(EXPENSE_WOMENALL, na.rm = TRUE),
-    men_athletes = sum(SUM_PARTIC_MEN, na.rm = TRUE),
-    women_athletes = sum(SUM_PARTIC_WOMEN, na.rm = TRUE),
-    football_spending = sum(EXPENSE_MENALL[Sports == "Football"], na.rm = TRUE),
-    football_athletes = sum(SUM_PARTIC_MEN[Sports == "Football"], na.rm = TRUE),
-    .groups = "drop"
-  )
-```
-- this school spending table has 90 rows, 18 schools across 5 years. 
-## calculating the gaps (with yourfeedbck)
-```{r}
-school_gaps <- school_spending |>
-  mutate(
-    men_per_athlete = men_spending / men_athletes,
-    women_per_athlete = women_spending / women_athletes,
-    men_per_athlete_no_football =
-      (men_spending - football_spending) / (men_athletes - football_athletes),
-    gap_with_football = men_per_athlete - women_per_athlete,
-    gap_without_football = men_per_athlete_no_football - women_per_athlete
-  )
-```
+## My question and plan
 
-## latest school stats 
-```{r}
-latest <- school_gaps |> filter(year == "2024-25")
+**Main question:** Do Big 10 schools spend more per athlete on men's sports than women's sports?
 
-latest |>
-  summarize(
-    mean_gap = mean(gap_with_football),
-    median_gap = median(gap_with_football),
-    sd_gap = sd(gap_with_football),
-    mean_gap_no_fb = mean(gap_without_football),
-    median_gap_no_fb = median(gap_without_football),
-    sd_gap_no_fb = sd(gap_without_football) 
-  )
-```
-- In 2024-2025, big ten schools spent an average of about $146,000 more per athlete than per female athlete, but without football the average gap drops to about $42,000, so removing football shrinks the gap. 
-## What I think it says 
-- 
-## paired t-test 
-```{r}
-t.test(latest$men_per_athlete, latest$women_per_athlete, paired = TRUE)
-```
-- the paired t-test shows that big 10 schools spend more per male athlete than per female athlete in 2024-2025. 
-## with and without football (with your feedback code)
-```{r}
-school_comparison <- school_gaps |>
-  filter(is.finite(gap_with_football), is.finite(gap_without_football)) |>
-  group_by(school) |>
-  summarize(
-    years = n(),
-    gap_with_football = mean(gap_with_football),
-    gap_without_football = mean(gap_without_football),
-    .groups = "drop"
-  ) |>
-  mutate(reduction = gap_with_football - gap_without_football)
+I plan to use *spending per athlete*, so schools with more teams don't look bigger just because they have more athletes. I'll run each one with and without football like you suggested, and then without football and basketball. 
 
-t.test(school_comparison$gap_with_football,
-       school_comparison$gap_without_football,
-       paired = TRUE)
-```
+1. *Paired t-test* - test whether schools spend more per male athlete than per female athlete.
 
+2. *Z-score* - show how far UMD's gap is from the Big Ten average.
 
+3. *With vs. Without football* - see how much the gap shrinks when football is taken out.
 
+4. *Line chart* - show the gap each year from 2021-22 to 2024-25 to see if it's growing.
 
-
-##The tests I could run 
-
-**Main question:** Do Big 10 schools spend more per athlete on men's sports than women's sports? 
-
-I plan to use *spending per athlete*, so schools with more teams dont look bigger just because they have more athletes. I'll run each one with and without football like you suggested, and save the no-football data seperatley. 
-
-
-1. *Paired t-test* - test whether schools spend more per male athlete than per female athlete. 
-
-2. *Z-score* - show how far UMD's gap is from the Big Ten average. 
-
-3. *With vs. Without football* - see how much the gap shrinks when football is taken out. 
-
-4. *Line chart* - show the gap each year from 2021-22 to 2024-25 to see if it's growing. 
-5. not sure if this counts as a test but: 
-*averages(mean and median)* - find the average gap in spending between men's and womens spending per athlete. 
-
-also maybe histograms?? showing the 18 schools gaps spread out, comparing umd to the rest. 
-
-- since I have all 18 schools and not a sample, would t -tests still work? 
-
-
-
+5. *Averages (mean and median)* - find the average gap in spending between men's and women's spending per athlete.
 
 ## Load the libraries
 
@@ -110,7 +29,7 @@ library(readxl)
 
 ## The Big Ten schools
 
-I'm filtering by each schools ID number (unitid) instead of its name, because names aren't consistent in federal data. Penn State used a different ID (495767) in 2020-21 and 2021-22, so I included both of its IDs.
+I'm filtering by each school's ID number (unitid) instead of its name, because names aren't consistent in federal data. Penn State used a different ID (495767) in 2020-21 and 2021-22, so I included both of its IDs.
 
 ```{r}
 big_ten <- tribble(
@@ -137,9 +56,11 @@ big_ten <- tribble(
 )
 ```
 
+- This table has 19 rows, 18 schools, plus Penn State's second ID. 
+
 ## Load the data
 
-I downloaded "Data for academic year" for each of five years from https://ope.ed.gov/athletics/#/datafile/list. Each year comes as a zip file, so I can't load it straight from the web I saved the two Excel files from each year in my data folder. The files don't have a year column, so I add one to each.
+I downloaded "Data for academic year" for each of five years from https://ope.ed.gov/athletics/#/datafile/list. Each year comes as a zip file, so I can't load it straight from the web. I saved the two Excel files from each year in my data folder. The files don't have a year column, so I add one to each.
 
 Sport-level files (one row for each sport at each school):
 
@@ -169,56 +90,248 @@ schools <- bind_rows(school_2020, school_2021, school_2022, school_2023, school_
 
 ## Examining the data
 
+I'm checking that each year has all 18 schools and looking at the columns in the sports data. 
+
 ```{r}
 schools |> count(year)
 glimpse(sports)
 ```
 
-##What does it contain? 
+## What does it contain?
 
-The data comes from the U.S. department of Education's Equity in Athletics data. Every college that recieves federal student aid and has sports teams has to report it each year. There are two files for each year 2020-2025. 
+The data comes from the U.S. Department of Education's Equity in Athletics data. Every college that receives federal student aid and has sports teams has to report it each year. There are two files for each year 2020-2025.
 
-The sports file has one row for each sport at each school. it shows the number of athletes on the mens and womens teams, and how much each team spent and earned. 
+The sports file has one row for each sport at each school. It shows the number of athletes on the men's and women's teams, and how much each team spent and earned.
 
-the school file has one row for each school. it has totals for the whole athletic department, including coaches salaries, recruiting spending, scholarships, and an athlete count that counts two-sport athletes only one. 
+The school file has one row for each school. It has totals for the whole athletic department, including coaches' salaries, recruiting spending, scholarships, and an athlete count that counts two-sport athletes only once.
 
-After filtering to the 18 Big 10 schools, the sport data has 1,274 rows and the school data has 90. 
+After filtering to the 18 Big 10 schools, the sport data has 1,274 rows and the school data has 90.
 
-## What time period does it cover? 
+## What time period does it cover?
 
-Five school years, 2020-2025. Each school reports for a 12-month period it chooses. 
+Five school years, 2020-2025. Each school reports for a 12-month period it chooses.
 
-## Which columns are most important? 
+## Which columns are most important?
 
-- The most important columns I think will be the EXPENSE_MENALL and EXPENSE_WOMENALL which is the total spending on mens and womens team
+The most important columns I think will be EXPENSE_MENALL and EXPENSE_WOMENALL, which are the total spending on men's and women's teams.
 
-## What is missing? 
+## What is missing?
 
-spending that isnt assigned to men or women like facilities they both use, scholarships by sport, they are combined not separated. 
+Spending that isn't assigned to men or women, like facilities they both use. Scholarships by sport are combined, not separated.
 
-## Questions I have
+## Adding up spending and athletes for each school
 
-1. I know you said to possibly leave out the covid year, should I skip that year and include a previous year instead or keep it to four? 
+The data has one row for each sport, so im adding everything to get one row for each school year. I'm also pulling out football spending and football players separately so I can remove them later. 
 
-# Football
-
-football is its own row in the sports file so I will plan to leave it out
-
-this would be the correct code right? 
 ```{r}
-sports |> filter(Sports != "Football")
+school_spending <- sports |>
+  left_join(big_ten, by = "unitid") |>
+  group_by(school, year) |>
+  summarize(
+    men_spending = sum(EXPENSE_MENALL, na.rm = TRUE),
+    women_spending = sum(EXPENSE_WOMENALL, na.rm = TRUE),
+    men_athletes = sum(SUM_PARTIC_MEN, na.rm = TRUE),
+    women_athletes = sum(SUM_PARTIC_WOMEN, na.rm = TRUE),
+    football_spending = sum(EXPENSE_MENALL[Sports == "Football"], na.rm = TRUE),
+    football_athletes = sum(SUM_PARTIC_MEN[Sports == "Football"], na.rm = TRUE),
+    .groups = "drop"
+  )
 ```
 
+- This school spending table has 90 rows, 18 schools across 5 years.
+
+## Calculating the gaps (from your feedback)
+
+Here I'm dividing spending by the number of athletes to get spending per athlete, then subtracting women's from men's to get the gap. I'm also finding the gap without football by removing football's money and players. 
+
+```{r}
+school_gaps <- school_spending |>
+  mutate(
+    men_per_athlete = men_spending / men_athletes,
+    women_per_athlete = women_spending / women_athletes,
+    men_per_athlete_no_football =
+      (men_spending - football_spending) / (men_athletes - football_athletes),
+    gap_with_football = men_per_athlete - women_per_athlete,
+    gap_without_football = men_per_athlete_no_football - women_per_athlete
+  )
+```
+
+- now each school and year has a gap with football and without footbal. A positive gap means more spending per male athlete. 
+
+## Latest school stats
+
+I'm looking at just 2024-2025 and finding the mean, median and standard deviation of the gaps, with and without football. 
+
+```{r}
+latest <- school_gaps |> filter(year == "2024-25")
+
+latest |>
+  summarize(
+    mean_gap = mean(gap_with_football),
+    median_gap = median(gap_with_football),
+    sd_gap = sd(gap_with_football),
+    mean_gap_no_fb = mean(gap_without_football),
+    median_gap_no_fb = median(gap_without_football),
+    sd_gap_no_fb = sd(gap_without_football)
+  )
+```
+
+- In 2024-2025, Big Ten schools spent an average of about $146,000 more per male athlete than per female athlete (median $153,900), but without football the average gap drops to about $42,000, so removing football shrinks the gap. Every one of the 18 schools spent more per male athlete, even without football. 
+
+## Paired t-test
+
+I'm running a paired t-test to see if mens and womens spending per athlete are really different.  
+
+```{r}
+t.test(latest$men_per_athlete, latest$women_per_athlete, paired = TRUE)
+```
+
+- The paired t-test shows that Big 10 schools spend more per male athlete than per female athlete in 2024-2025. The average difference was about $145,964, the 95% confidence interval was $132,292 to $159,635, and the p was 4.249e-14, very below 0.05. All 18 schools spent more per male athlete. since I have all 18 schools and not a sample, this shows a consistent gap. 
+
+## With and without football (from your feedback)
+
+I'm averaging each schools gap across the five years, with and without football, and running a paired t-test to compare them. 
+
+```{r}
+school_comparison <- school_gaps |>
+  filter(is.finite(gap_with_football), is.finite(gap_without_football)) |>
+  group_by(school) |>
+  summarize(
+    years = n(),
+    gap_with_football = mean(gap_with_football),
+    gap_without_football = mean(gap_without_football),
+    .groups = "drop"
+  ) |>
+  mutate(reduction = gap_with_football - gap_without_football)
+
+t.test(school_comparison$gap_with_football,
+       school_comparison$gap_without_football,
+       paired = TRUE)
+```
+- removing football shrinks each schools gap by about $82,323 on average across the five years. This result was always going to be significant because removing football, the most expensive mens sport, has to shrink the gap. The more useful is how much it shrinks. In 2024-2025 the gap without football ranged from $23,000 at Michigan to about $77,000 at Minnesota, so every school still spends more per male athlete. 
+
+## Where I start the final submission portion: 
+
+## Without football and basketball
+
+Football and basketball bring in the most money, so I'm taking them out for both men and women. This lets me compare the sports that work most alike for both genders.
+
+```{r}
+revenue_sports <- c("Football", "Basketball")
+
+nonrevenue <- sports |>
+  filter(!Sports %in% revenue_sports) |>
+  left_join(big_ten, by = "unitid") |>
+  group_by(school, year) |>
+  summarize(
+    men_per_athlete = sum(EXPENSE_MENALL, na.rm = TRUE) / sum(SUM_PARTIC_MEN, na.rm = TRUE),
+    women_per_athlete = sum(EXPENSE_WOMENALL, na.rm = TRUE) / sum(SUM_PARTIC_WOMEN, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(gap = men_per_athlete - women_per_athlete)
+```
+
+This makes a new table without football and basketball, with spending per athlete and the gap for each school and year. 
+
+Next, I'm finding the average gap for 2024-25 and counting how many schools spend more on men or women.
+
+```{r}
+nonrevenue_latest <- nonrevenue |> filter(year == "2024-25")
+
+nonrevenue_latest |>
+  summarize(
+    mean_gap = mean(gap),
+    median_gap = median(gap),
+    sd_gap = sd(gap),
+    schools_men_higher = sum(gap > 0),
+    schools_women_higher = sum(gap < 0)
+  )
+```
+
+- Without football and basketball, the gap almost disappears. The average gap is about -$650, so schools actually spend a little more per female athlete. Only 7 of the 18 schools spent more per male athlete, while 11 spent more per female athlete. the standard deviation was about $10,289, which is small compared with the $146,000 average gap when football was included. 
+
+Here I'm listing every school from smallest gap to largest.
+
+```{r}
+nonrevenue_latest |>
+  select(school, men_per_athlete, women_per_athlete, gap) |>
+  arrange(gap)
+```
+
+- Nebraska spends the most extra on women (about $19,600 per athlete) and Minnesota spends the most extra on men (about $21,200). Maryland is one of the 7 schools that still spends more on men, by about $8,300 per athlete. That puts Maryland 15th of 18, so it has one of the bigger gaps favoring men in the non-revenue sports, even though its overall gap was one of the smallest. 
+
+Now I'm running a paired t-test to see if the gap is still significant.
+
+```{r}
+t.test(nonrevenue_latest$men_per_athlete, nonrevenue_latest$women_per_athlete, paired = TRUE)
+```
+
+- The paired t-test shows no significant difference between mens and womens spending per athlete once football and basketball are removed. The big gap I found earlier comes almost entirely from football and basketball. The average difference was about -$650, and the 95% confidence interval was -$5,767 to $4,467, which includes a $0. 
+
+The p-value is 0.79, which is much higher than 0.05. That means there's no real gap once football and basketball are removed. The big gap I found earlier comes almost entirely from football and basketball. 
+
+## Why the gap disappears
+
+1. **Football and basketball get the most money.** These sports bring in TV deals and ticket sales, so schools spend more on them. Men's basketball also gets much more than women's basketball: in 2024-25, all 18 schools spentmore per mens basketball player, about $969,000 vs. $279,000 per athlete. 
 
 
+2. **Sports both genders play get about the same.** The conference spent about the same per athlete on men's and women's soccer and track and cross country, and slightly more per female athlete in golf and tennis. 
 
 
+3. **Title IX** The law requires schools to treat mens and womens sports fairly, which may push schools to keep spending close in the sports outside football and basketball. 
 
+4. **Some sports are only for one gender.** some sports only have mens or womens teams, so the totals aren't a perfect match. For example, womens rowing has large rosters and is cheaper per athlete, which pulls womens spending down. womens volleyball, gymnastics and softball spend a lot per athlete, which pulls it up. on the mens side, ice hockey, wrestling and baseball are expensive. 
 
+## Z-scores: where Maryland falls
 
+A z-score shows how far each school's gap is from the Big Ten average. 0 means average, negative means a smaller gap than average, and anything past -2 or 2 is unusual. First, I'm doing this for the full gap in 2024-25.
 
+```{r}
+latest |>
+  mutate(z_score = (gap_with_football - mean(gap_with_football)) / sd(gap_with_football)) |>
+  select(school, gap_with_football, z_score) |>
+  arrange(z_score)
+```
 
+- Maryland's z-score is -1.42, the third-lowest in the Big Ten. That means its overall gap is smaller than most schools', but it isn't unusual because it's not past -2. Only Purdue and Wisconsin have smaller gaps.
 
+Next, I'm doing the same thing for the gap without football and basketball.
 
+```{r}
+nonrevenue_latest |>
+  mutate(z_score = (gap - mean(gap)) / sd(gap)) |>
+  select(school, gap, z_score) |>
+  arrange(z_score)
+```
 
+- Without football and basketball, Maryland's z-score is 0.87, so its gap is now bigger than average. Maryland's overall gap is small mainly because it spends less on football and basketball, not because it spends more on women's sports. A z-score only describes where Maryland falls; it doesn't prove Maryland is significantly different from other schools.
+
+## Line chart: is the gap growing?
+
+This line chart shows the average gap for the Big Ten (black) and Maryland's gap (red) for each year. It shows whether the gap is growing and whether the COVID year (2020-21) looks different.
+
+```{r}
+yearly <- school_gaps |>
+  group_by(year) |>
+  summarize(big_ten_avg = mean(gap_with_football))
+
+umd <- school_gaps |> filter(school == "Maryland")
+
+ggplot() +
+  geom_line(data = yearly, aes(x = year, y = big_ten_avg, group = 1), color = "black") +
+  geom_line(data = umd, aes(x = year, y = gap_with_football, group = 1), color = "red") +
+  labs(title = "Gap in spending per athlete, men vs. women",
+       subtitle = "Big Ten average (black) and Maryland (red)",
+       x = "Year", y = "Gap ($ per athlete)")
+```
+
+- The Big Ten's average gap grew every year, from about $103,000 in 2021-22 to about $146,000 in 2024-25. The 2020-21 COVID year was much lower (about $59,000), so I left it out of the main comparison like you suggested. Maryland's gap stayed about the same after 2021-22 (around $100,000 to $113,000), so it fell below the Big Ten average while other schools' gaps kept growing.
+
+## Story pitch
+
+My project has two main findings. The first is that Big ten schools spend about $146,000 more per male athlete than per female athlete, but almost all of that gap comes from football and basketball. Without those two sports, there's no significant gap, and 11 of the 18 schools actually spend more per female athlete. The second is that Maryland's overall gap is one of the smallest in the Big Ten, but without football and basketball it's one of the only 7 schools that still spends more per male athlete, by about $8,300. Using these statistics, I would pitch a story about how Maryland's small gap isn't what it looks like:  it comes from spending less on football and basketball, not from spending more on women's sports. 
+
+To report this story I would talk to UMD athletics, UMD's Title IX office, coaches and athletes on women's and men's teams, and possiblly a title IX expert. I would ask UMD athletics how it decides spending for each team and why it's non-revenue sports favor men. I would ask the Title IX office how it makes sure men's and womens sports are treated fairly or what other factors are involved in deciding how money is spent. Lastly, I would ask experts whether my findings are normal for big conferences and how accurate they think they are, maybe I could next compare the Big Ten schools to the SEC schools. 
+
+One problem I could run into is that UMD athletics may not want to explain its spending in detail. Also, athletes and coaches might not be able to talk to me. I might have to rely on outside perspectives like the experts, and UMD community's reaction to the findings. Another problem is that the data is self-reported by schools, some spendings isn't assigned to men's or women's teams, and athletes who play more than one sport are counted more than once, so the numbers might not be exact. 
 
